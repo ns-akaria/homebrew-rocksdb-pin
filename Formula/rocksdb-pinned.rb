@@ -42,6 +42,12 @@ class RocksdbPinned < Formula
       -DCMAKE_EXE_LINKER_FLAGS=-Wl,-rpath,#{rpath}
       -DZSTD_INCLUDE_DIRS=#{Formula["zstd"].include}
     ]
+    # RocksDB 10.9.1's CMake defaults the shared-lib install name to
+    # @rpath/librocksdb.10.dylib. Consumers (graphen) link with -L but no
+    # -rpath, so an @rpath id is unresolvable at launch ("no LC_RPATH's found").
+    # Pin an absolute install name, matching how Homebrew's own rocksdb 11.x
+    # ships, so the dylib resolves at runtime with no rpath required.
+    args << "-DCMAKE_INSTALL_NAME_DIR=#{opt_lib}"
     system "cmake", "-S", ".", "-B", "build", *args, *std_cmake_args
     system "cmake", "--build", "build"
     system "cmake", "--install", "build"
